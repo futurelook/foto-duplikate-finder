@@ -1,0 +1,4 @@
+pillow==13.0.0
+av==19.1.0
+pillow-heif==1.9.0
+pyobjc-framework-Cocoa; sys_platform == "darwin"
