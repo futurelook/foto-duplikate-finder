@@ -1,0 +1,112 @@
+name: Apps bauen
+on:
+  push:
+    branches: [main]
+    paths: ["**.py", "mac/**", "windows/**", "lizenzen/**", "requirements.txt", ".github/workflows/**"]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Bibliotheken
+        run: |
+          python -m pip install -q --only-binary :all: -r requirements.txt pyinstaller==6.22.3
+      - name: Testen
+        run: |
+          mkdir -p ergebnis
+          set -o pipefail
+          perl -e 'alarm 240; exec @ARGV' python mac/test_mac.py ergebnis 2>&1 | tee ergebnis/test.txt
+      - name: App bauen und pruefen
+        if: always()
+        run: |
+          set -o pipefail
+          {
+            python -m PyInstaller --noconfirm --log-level WARN mac/FotoDuplikateFinder.spec
+            APP="dist/Foto-Duplikate-Finder.app"
+            codesign --verify --deep --strict "$APP" && echo "Signatur (ad hoc) in Ordnung"
+            file "$APP/Contents/MacOS/Foto-Duplikate-Finder"
+            echo "hoechste benoetigte macOS-Version:"; find "$APP" -type f \( -name '*.dylib' -o -name '*.so' \) -exec otool -l {} \; | awk '/minos/{print $2}' | sort -V | tail -1
+            ditto -c -k --keepParent "$APP" Foto-Duplikate-Finder-Mac.zip
+            mkdir -p probe/t && ditto -x -k Foto-Duplikate-Finder-Mac.zip probe
+            python -c "
+          from PIL import Image, ImageDraw; import pillow_heif; pillow_heif.register_heif_opener()
+          i = Image.effect_mandelbrot((900, 600), (-2, -1.2, 1, 1.2), 60).convert('RGB'); i.save('probe/t/a.jpg', quality=95); i.save('probe/t/b.heic', quality=85)"
+            perl -e 'alarm 60; exec @ARGV' "probe/Foto-Duplikate-Finder.app/Contents/MacOS/Foto-Duplikate-Finder" --selbsttest "$PWD/probe/t" "$PWD/probe/bericht.txt"
+            cat probe/bericht.txt; grep -q "^done.*Videos verfügbar: True, HEIC verfügbar: True, Lizenztexte: True" probe/bericht.txt; grep -q "b.heic" probe/bericht.txt
+            open "probe/Foto-Duplikate-Finder.app"; sleep 8; screencapture -x ergebnis/app.png || true
+            pgrep -fl "Foto-Duplikate-Finder.app" && echo "App laeuft nach normalem Start"
+            ls -l Foto-Duplikate-Finder-Mac.zip; shasum -a 256 Foto-Duplikate-Finder-Mac.zip
+          } 2>&1 | tee ergebnis/bau.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Foto-Duplikate-Finder-Mac
+          path: Foto-Duplikate-Finder-Mac.zip
+          retention-days: 14
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Bibliotheken
+        run: |
+          python -m pip install -q --only-binary :all: -r requirements.txt pyinstaller==6.22.3
+      - name: App und Installer bauen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          python -m PyInstaller --noconfirm --log-level WARN windows/FotoDuplikateFinder.spec
+          python -m PyInstaller --noconfirm --log-level WARN --onefile --windowed --name Foto-Duplikate-Finder --icon icon.ico --add-data "icon.ico;." --add-data "LICENSE;." --add-data "lizenzen;lizenzen" --distpath einzeln foto_duplikate.py
+          $v = python -c "import re; print(re.search(r'APP_VERSION = .([0-9.]+)', open('foto_duplikate.py', encoding='utf-8').read())[1])"
+          "VERSION=$v" >> $env:GITHUB_ENV
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp "/DVersion=$v" windows\installer.iss
+          mkdir ergebnis -Force | Out-Null
+          Get-Item dist\*.exe, einzeln\*.exe | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_).Hash.ToLower())" } | Tee-Object ergebnis\bau.txt
+      - name: Installer testen
+        shell: pwsh
+        run: |
+          pwsh -File windows/test_installer.ps1 -Setup dist\Foto-Duplikate-Finder-Setup.exe -Version $env:VERSION 2>&1 | Tee-Object ergebnis\test.txt
+          exit $LASTEXITCODE
+      - name: Einzeldatei testen
+        shell: pwsh
+        run: |
+          Start-Process einzeln\Foto-Duplikate-Finder.exe "--selbsttest `"$PWD\probe`" `"$PWD\einzeln.txt`"" -Wait
+          $b = Get-Content einzeln.txt -Encoding utf8; $b | Tee-Object ergebnis\einzeln.txt
+          if (-not (($b[0] -like 'done*True*True*True') -and ($b -match 'b.heic'))) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Foto-Duplikate-Finder-Windows
+          path: |
+            dist/Foto-Duplikate-Finder-Setup.exe
+            einzeln/Foto-Duplikate-Finder.exe
+          retention-days: 14
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dateien
+          merge-multiple: true
+      - name: Release-Entwurf anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find dateien -type f -exec sha256sum {} +
+          gh release create "$GITHUB_REF_NAME" dateien/dist/Foto-Duplikate-Finder-Setup.exe dateien/einzeln/Foto-Duplikate-Finder.exe dateien/Foto-Duplikate-Finder-Mac.zip --draft --verify-tag --title "Foto-Duplikate-Finder $GITHUB_REF_NAME" --notes-file .github/release-text.md

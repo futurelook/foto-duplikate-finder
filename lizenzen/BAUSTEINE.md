@@ -13,5 +13,6 @@ Die fertigen Apps (exe und Mac-App) enthalten freie Software anderer Autoren. Vi
 | libheif, libde265 (in pillow-heif) | 1.23.7, 1.1.3 | LGPL ab Version 3 | https://github.com/strukturag |
 | PyObjC (nur Mac) | siehe `requirements.txt` | MIT | https://github.com/ronaldoussoren/pyobjc |
 | PyInstaller (Startprogramm) | 6.22.3 | GPL ab Version 2 mit Ausnahme | https://github.com/pyinstaller/pyinstaller |
+| Inno Setup (nur im Windows-Installer) | 6 | Inno Setup License | https://jrsoftware.org/isinfo.php |
 
 PyAV bringt weitere freie Bibliotheken mit, zum Beispiel dav1d, libvpx, Opus, SVT-AV1, libwebp, FreeType, HarfBuzz und zlib. Quellen und Bauanleitung dazu: https://github.com/PyAV-Org/pyav-ffmpeg

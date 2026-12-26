@@ -6,10 +6,12 @@ Findet doppelte und ähnliche Fotos und Videos und hilft dir, Speicherplatz frei
 
 ## Herunterladen (Windows)
 
-1. Unter [Releases](../../releases/latest) die Datei **Foto-Duplikate-Finder.exe** herunterladen.
-2. Doppelklick, fertig. Eine Installation ist nicht nötig.
+1. Unter [Releases](../../releases/latest) die Datei **Foto-Duplikate-Finder-Setup.exe** herunterladen und ausführen.
+2. Die App über das Startmenü oder das Desktop-Symbol starten.
 
-Beim ersten Start kann Windows SmartScreen warnen, weil die exe nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
+Administratorrechte sind nicht nötig. Wer nichts installieren möchte, nimmt stattdessen **Foto-Duplikate-Finder.exe**. Sie läuft ohne Installation, startet aber deutlich langsamer.
+
+Beim ersten Start kann Windows SmartScreen warnen, weil die Dateien nicht signiert sind: „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ## Mac
 
@@ -61,7 +63,7 @@ pip install -r requirements.txt
 python foto_duplikate.py
 ```
 
-Wie die exe gebaut wird, steht in der [Anleitung](ANLEITUNG.md).
+Wie Installer und exe gebaut werden, steht in der [Anleitung](ANLEITUNG.md).
 
 ## Datenschutz
 

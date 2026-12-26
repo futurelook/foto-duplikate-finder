@@ -3,11 +3,19 @@
 Findet doppelte Fotos und Videos und verschiebt die überflüssigen Kopien in den Papierkorb.
 
 ## Starten
-Doppelklick auf **Foto-Duplikate-Finder.exe**. Die exe läuft auch auf PCs ohne Python und kann einfach kopiert werden (z. B. auf einen USB-Stick oder den Desktop).
+**Mit Installer (empfohlen):** **Foto-Duplikate-Finder-Setup.exe** ausführen, danach die App über das Startmenü oder das Desktop-Symbol starten. Administratorrechte sind nicht nötig. Ein Update wird einfach darüber installiert, Einstellungen bleiben erhalten. Entfernen lässt sich die App in den Windows-Einstellungen unter „Installierte Apps“.
+
+**Ohne Installation:** Doppelklick auf **Foto-Duplikate-Finder.exe**. Diese Datei kann einfach kopiert werden (z. B. auf einen USB-Stick). Sie entpackt sich bei jedem Start neu und startet deshalb deutlich langsamer.
 
 Alternativ (mit installiertem Python): Doppelklick auf `Foto-Duplikate-Finder.pyw`.
 
-## exe neu bauen (nach Änderungen am Code)
+## Neu bauen (nach Änderungen am Code)
+Installer (benötigt zusätzlich [Inno Setup 6](https://jrsoftware.org/isinfo.php), Versionsnummer anpassen):
+```
+python -m PyInstaller --noconfirm windows/FotoDuplikateFinder.spec
+ISCC /DVersion=1.6 windows\installer.iss
+```
+Einzelne exe:
 ```
 python -m PyInstaller --noconfirm --onefile --windowed --name "Foto-Duplikate-Finder" --icon icon.ico --add-data "icon.ico;." --add-data "LICENSE;." --add-data "lizenzen;lizenzen" foto_duplikate.py --distpath .
 ```
@@ -40,4 +48,4 @@ python -m PyInstaller --noconfirm --onefile --windowed --name "Foto-Duplikate-Fi
 
 ## Hinweise
 - Unterstützt: JPG, PNG, GIF, BMP, TIFF, WEBP, AVIF und HEIC (iPhone). RAW (CR2, NEF, ARW, DNG …) wird nur als exakt identische Kopie erkannt.
-- Nur für den Start ohne exe nötig: Python 3 mit Pillow, PyAV und pillow-heif (`pip install -r requirements.txt`).
+- Nur für den Start aus dem Quellcode nötig: Python 3 mit Pillow, PyAV und pillow-heif (`pip install -r requirements.txt`).

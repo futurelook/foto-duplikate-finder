@@ -56,7 +56,7 @@ except Exception:
     VIDEO_OK = False
 
 APP_TITLE = "Foto-Duplikate-Finder"
-APP_VERSION = "1.5"
+APP_VERSION = "1.6"
 APP_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 ABOUT = f"""{APP_TITLE} {APP_VERSION}
 Copyright (C) 2026 futurelook
